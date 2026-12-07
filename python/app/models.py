@@ -55,4 +55,5 @@ class TagConfig:
     name: str
     type: str
     s7_address: str | None = None
+    symbol: str | None = None  # name in the device's symbol_table; resolved to s7_address at load
     opcua_node: str | None = None

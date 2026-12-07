@@ -3,3 +3,4 @@ uvicorn[standard]==0.54.0
 python-snap7==3.3.1
 asyncua==2.1.0
 PyYAML==6.0.3
+openpyxl>=3.1  # only for .xlsx symbol tables (CSV/JSON need nothing)

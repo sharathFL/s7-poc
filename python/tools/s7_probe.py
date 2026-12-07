@@ -11,6 +11,7 @@ import yaml
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from app.s7types import byte_length, decode, parse_address  # noqa: E402
+from app.symbols import load_device_symbols, resolve_tag_dicts  # noqa: E402
 
 
 def plan(tags, max_span):
@@ -94,7 +95,8 @@ def main() -> int:
     ip, rack, slot, port = dev["ip"], s7.get("rack", 0), s7.get("slot", 1), s7.get("port", 102)
     if "--scan" in sys.argv:
         return scan(ip, port)
-    blocks = plan(dev["tags"], int(s7.get("max_span", 200)))
+    tags = resolve_tag_dicts(dev["tags"], load_device_symbols(dev, os.path.dirname(os.path.abspath(os.environ["CONFIG_PATH"]))))
+    blocks = plan(tags, int(s7.get("max_span", 200)))
     print(f"probe: {dev['id']} {ip} rack={rack} slot={slot} port={port}")
     for db, spans in blocks.items():
         for start, size, _ in spans:

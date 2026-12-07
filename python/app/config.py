@@ -8,6 +8,7 @@ from typing import Any
 import yaml
 
 from .models import TagConfig
+from .symbols import load_device_symbols, resolve_tag_dicts
 
 
 @dataclass
@@ -66,7 +67,7 @@ def _env_creds(dev_id: str) -> tuple[str | None, str | None]:
     return user or None, pw or None
 
 
-def parse_config(raw: dict[str, Any], force_mock: bool = False) -> AppConfig:
+def parse_config(raw: dict[str, Any], force_mock: bool = False, base_dir: str | None = None) -> AppConfig:
     api = raw.get("api") or {}
     devices: list[DeviceConfig] = []
     for d in raw.get("devices") or []:
@@ -74,7 +75,8 @@ def parse_config(raw: dict[str, Any], force_mock: bool = False) -> AppConfig:
         oc = d.get("opcua") or {}
         opcua = OpcUaConfig(**oc)
         opcua.username, opcua.password = _env_creds(d["id"])
-        tags = [TagConfig(**t) for t in d.get("tags") or []]
+        table = load_device_symbols(d, base_dir)  # optional `symbol_table:` (csv/xlsx/json) for symbolic tags
+        tags = [TagConfig(**t) for t in resolve_tag_dicts(d.get("tags") or [], table)]
         if not tags:
             raise ValueError(f"device {d['id']}: no tags configured")
         devices.append(DeviceConfig(id=d["id"], ip=d.get("ip", ""), mock=bool(d.get("mock")) or force_mock,
@@ -91,4 +93,4 @@ def load_config(path: str | None = None) -> AppConfig:
     with open(path, encoding="utf-8") as fh:
         raw = yaml.safe_load(fh)
     force_mock = os.environ.get("S7POC_MOCK", "").lower() in ("1", "true", "yes")
-    return parse_config(raw, force_mock)
+    return parse_config(raw, force_mock, base_dir=os.path.dirname(os.path.abspath(path)))
